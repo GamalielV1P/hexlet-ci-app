@@ -73,7 +73,7 @@ jobs:
           name: ${{ needs.test.outputs.report-name }}
           path: received-report
       - name: Check downloaded report
-        run: test -s received-report/test-results.xml
+        run: test - received-report/test-results.xml
 
   inspect:
     runs-on: ubuntu-26.04
