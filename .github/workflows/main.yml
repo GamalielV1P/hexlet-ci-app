@@ -68,12 +68,12 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/download-artifact@v4.3.0
+      - uses:
         with:
           name: ${{ needs.test.outputs.report-name }}
           path: received-report
       - name: Check downloaded report
-        run: test - received-report/test-results.xml
+        run: test -s received-report/test-results.xml
 
   inspect:
     runs-on: ubuntu-26.04
