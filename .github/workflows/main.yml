@@ -29,12 +29,17 @@ jobs:
 
   test:
     runs-on: ubuntu-26.04
+    outputs:
+      report-name: ${{ steps.report-meta.outputs.name }}
     steps:
       - uses: actions/checkout@v4.4.0
       - uses: jdx/mise-action@v2.4.4
         with:
           install: true
           cache: true
+      - name: Define report name
+        id: report-meta
+        run: echo 'name=test-report' >> "$GITHUB_OUTPUT"
       - name: Setup dependencies
         run: mise run setup
       - name: Test
@@ -42,11 +47,14 @@ jobs:
       - name: Explain failure
         if: ${{ failure() }}
         run: echo 'A check failed. Open the first failed step and inspect its log.'
-
-      - name: Read repository information
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh api "repos/$GITHUB_REPOSITORY" --jq .full_name
+      - name: Save test report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4.6.2
+        with:
+          name: ${{ steps.report-meta.outputs.name }}
+          path: reports/test-results.xml
+          retention-days: 7
+          if-no-files-found: error
 
   verify:
     name: CI result
@@ -54,6 +62,18 @@ jobs:
     needs: [lint, test]
     steps:
       - run: echo "All checks passed"
+
+  inspect-report:
+    needs: test
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/download-artifact@v4.3.0
+        with:
+          name: ${{ needs.test.outputs.report-name }}
+          path: received-report
+      - name: Check downloaded report
+        run: test -s received-report/test-results.xml
 
   inspect:
     runs-on: ubuntu-26.04
