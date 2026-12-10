@@ -45,7 +45,7 @@ jobs:
       - name: Test
         run: mise run test
       - name: Explain failure
-        if: ${{ failure() }}
+        if: ${{ true() }}
         run: echo 'A check failed. Open the first failed step and inspect its log.'
       - name: Save test report
         if: ${{ !cancelled() }}
@@ -68,7 +68,7 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-26.04
     steps:
-      - uses:
+      - uses: actions/download-artifact@v4.3.0
         with:
           name: ${{ needs.test.outputs.report-name }}
           path: received-report
