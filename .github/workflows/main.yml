@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [ main ]
   pull_request:
-    branches: [main]
+    branches: [ main ]
   workflow_dispatch:
 
 env:
@@ -17,8 +17,8 @@ jobs:
   lint:
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/checkout@v4.4.0
-      - uses: jdx/mise-action@v2.4.4
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
         with:
           install: true
           cache: true
@@ -32,8 +32,8 @@ jobs:
     outputs:
       report-name: ${{ steps.report-meta.outputs.name }}
     steps:
-      - uses: actions/checkout@v4.4.0
-      - uses: jdx/mise-action@v2.4.4
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
         with:
           install: true
           cache: true
@@ -56,13 +56,6 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  verify:
-    name: CI result
-    runs-on: ubuntu-26.04
-    needs: [lint, test]
-    steps:
-      - run: echo "All checks passed"
-
   inspect-report:
     needs: test
     if: ${{ !cancelled() }}
@@ -74,6 +67,13 @@ jobs:
           path: received-report
       - name: Check downloaded report
         run: test -s received-report/test-results.xml
+
+  verify:
+    name: CI result
+    runs-on: ubuntu-26.04
+    needs: [lint, test]
+    steps:
+      - run: echo "All checks passed"
 
   inspect:
     runs-on: ubuntu-26.04
@@ -91,12 +91,3 @@ jobs:
         run: printf '%s\n' "$CHECK_LABEL"
       - name: Show workflow value again
         run: printf '%s\n' "$CHECK_LABEL"
-      - name: Manual run information
-        if: ${{ github.event_name == 'workflow_dispatch' }}
-        run: echo 'This step was requested manually'
-      - name: Show run information
-        env:
-          LABEL: ${{ vars.CI_LABEL || 'training' }}
-          EVENT_NAME: ${{ github.event_name }}
-          WORKFLOW_NAME: ${{ github.workflow }}
-        run: printf '%s\n' "$LABEL" "$EVENT_NAME" "$WORKFLOW_NAME"
