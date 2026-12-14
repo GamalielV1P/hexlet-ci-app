@@ -28,30 +28,28 @@ jobs:
         run: mise run lint
 
   test:
-    runs-on: ubuntu-26.04
-    outputs:
-      report-name: ${{ steps.report-meta.outputs.name }}
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        os: [ubuntu-24.04, ubuntu-26.04]
     steps:
-      - uses: actions/checkout@v4.4.0
-      - uses: jdx/mise-action@v2.4.4
+      - uses: actions/checkout@v4
+      - uses: jdx/mise-action@v2
         with:
           install: true
           cache: true
-      - name: Define report name
-        id: report-meta
-        run: echo 'name=test-report' >> "$GITHUB_OUTPUT"
       - name: Setup dependencies
         run: mise run setup
       - name: Test
         run: mise run test
-      - name: Explain failure
-        if: ${{ failure() }}
-        run: echo 'A check failed. Open the first failed step and inspect its log.'
       - name: Save test report
         if: ${{ !cancelled() }}
-        uses: actions/upload-artifact@v4.6.2
+        uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.report-meta.outputs.name }}
+          name: test-report-${{ matrix.os }}
           path: reports/test-results.xml
           retention-days: 7
           if-no-files-found: error
@@ -61,12 +59,14 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-26.04
     steps:
-      - uses: actions/download-artifact@v4.3.0
+      - uses: actions/download-artifact@v4
         with:
-          name: ${{ needs.test.outputs.report-name }}
+          pattern: test-report-*
           path: received-report
-      - name: Check downloaded report
-        run: test -s received-report/test-results.xml
+      - name: Check both reports
+        run: |
+          test -s received-report/test-report-ubuntu-24.04/test-results.xml
+          test -s received-report/test-report-ubuntu-26.04/test-results.xml
 
   verify:
     name: CI result
