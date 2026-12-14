@@ -51,7 +51,7 @@ jobs:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: |
-            pnpm-${{ runner.os }}-${{ runner.arch }}-
+              pnpm-${{ runner.os }}-${{ runner.arch }}-
         with:
           install: true
           cache: true
