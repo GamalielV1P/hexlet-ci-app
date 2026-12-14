@@ -13,9 +13,14 @@ env:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   lint:
     runs-on: ubuntu-26.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4.4.0
       - uses: jdx/mise-action@v2.4.4
@@ -30,6 +35,7 @@ jobs:
   test:
     name: Test (${{ matrix.label }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       max-parallel: 2
@@ -42,6 +48,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4.4.0
       - uses: jdx/mise-action@v2.4.4
+        with:
+          install: true
+          cache: true
       - name: Locate pnpm store
         id: pnpm-store
         run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
@@ -51,10 +60,7 @@ jobs:
           path: ${{ steps.pnpm-store.outputs.path }}
           key: pnpm-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: |
-              pnpm-${{ runner.os }}-${{ runner.arch }}-
-        with:
-          install: true
-          cache: true
+            pnpm-${{ runner.os }}-${{ runner.arch }}-
       - name: Setup dependencies
         run: mise run setup
       - name: Show cache result
@@ -92,20 +98,3 @@ jobs:
     needs: [lint, test]
     steps:
       - run: echo "All checks passed"
-
-  inspect:
-    runs-on: ubuntu-26.04
-    env:
-      DEBUG: "1"
-    steps:
-      - name: Show workflow values
-        run: |
-          printf '%s\n' "$CHECK_LABEL"
-          printf '%s\n' "$GITHUB_WORKFLOW"
-          printf '%s\n' "$DEBUG"
-      - name: Show step value
-        env:
-          CHECK_LABEL: local-step
-        run: printf '%s\n' "$CHECK_LABEL"
-      - name: Show workflow value again
-        run: printf '%s\n' "$CHECK_LABEL"
